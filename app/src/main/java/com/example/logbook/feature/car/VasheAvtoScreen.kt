@@ -1,4 +1,4 @@
-package com.example.logbook.feature.fuel.home
+package com.example.logbook.feature.car
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -9,10 +9,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.logbook.data.local.entity.CarEntity
 
 // Простая модель для UI
 data class CarProfileUi(
@@ -21,23 +25,51 @@ data class CarProfileUi(
     val subtitle: String    // "Sedan 2.0 Gasoline"
 )
 
+/**
+ * Маппер из сущности БД в модель для UI
+ */
+fun CarEntity.toUi(): CarProfileUi {
+    val title = "$brand $model".trim()
+    val subtitle = if (plate.isNotBlank()) plate else "Без номера"
+    return CarProfileUi(
+        id = id,
+        title = if (title.isNotBlank()) title else name,
+        subtitle = subtitle
+    )
+}
+
+/**
+ * Route-обёртка: создаёт ViewModel и передаёт данные в экран
+ */
 @Composable
-fun VasheAvtoScreen(
-    // потом сюда передадим реальные данные и колбэки из VM
+fun VasheAvtoRoute(
     onAddClick: () -> Unit = {},
     onEditClick: (CarProfileUi) -> Unit = {},
     onSelect: (CarProfileUi) -> Unit = {}
 ) {
-    // DEMO-данные (заменим позже на Room/VM)
-    val demo = remember {
-        listOf(
-            CarProfileUi("1", "Toyota Camry", "Sedan 2.0 Gasoline"),
-            CarProfileUi("2", "Honda Civic Type R", "Hatchback 1.6 Gasoline")
-        )
-    }
+    val context = LocalContext.current
+    val vm: CarListViewModel = viewModel(factory = CarListViewModel.factory(context))
+    val carsState = vm.cars.collectAsState()
 
-    // Выбранный профиль (пока локально)
-    var selectedId by remember { mutableStateOf(demo.first().id) }
+    VasheAvtoScreen(
+        cars = carsState.value,
+        onAddClick = onAddClick,
+        onEditClick = onEditClick,
+        onSelect = onSelect
+    )
+}
+
+/**
+ * Чистый UI-экран. Ничего не знает о базе данных.
+ */
+@Composable
+fun VasheAvtoScreen(
+    cars: List<CarProfileUi>,
+    onAddClick: () -> Unit = {},
+    onEditClick: (CarProfileUi) -> Unit = {},
+    onSelect: (CarProfileUi) -> Unit = {}
+) {
+    var selectedId by remember(cars) { mutableStateOf(cars.firstOrNull()?.id) }
 
     Box(Modifier.fillMaxSize()) {
 
@@ -45,7 +77,7 @@ fun VasheAvtoScreen(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(demo, key = { it.id }) { car ->
+            items(cars, key = { it.id }) { car ->
                 val selected = car.id == selectedId
                 CarCard(
                     car = car,
@@ -67,7 +99,7 @@ fun VasheAvtoScreen(
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
         ) {
-            Text("+") // можно заменить на иконку Add позже
+            Text("+")
         }
     }
 }

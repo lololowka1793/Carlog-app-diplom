@@ -1,4 +1,4 @@
-package com.example.logbook.feature.fuel.home
+package com.example.logbook.feature.car
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +15,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
+
+import com.example.logbook.domain.model.CarForm
+import com.example.logbook.domain.model.DistanceUnit
+import com.example.logbook.domain.model.Drivetrain
+import com.example.logbook.domain.model.FuelType
+
 
 /* ------------------------------- Экран ------------------------------------ */
 
@@ -390,42 +396,6 @@ private fun DrivetrainDropdown(
     }
 }
 
-/* ------------------------------ Модель формы ------------------------------- */
-
-enum class DistanceUnit { KM, MI }
-
-enum class FuelType(val label: String) {
-    GASOLINE("Бензин"),
-    DIESEL("Дизель"),
-    LPG("Газ (LPG)"),
-    ELECTRIC("Электро"),
-    HYBRID("Гибрид")
-}
-
-enum class Drivetrain(val label: String) {
-    FWD("Передний"),
-    RWD("Задний"),
-    AWD("Полный"),
-    FOUR_X_FOUR("4x4")
-}
-
-data class CarForm(
-    val name: String = "",
-    val brand: String = "",
-    val model: String = "",
-    val plate: String = "",
-    val year: String = "",
-    val twoTanks: Boolean = false,
-    val fuelType: FuelType = FuelType.GASOLINE,
-    val tankCapacity: String = "",
-    val units: DistanceUnit = DistanceUnit.KM,
-    val drivetrain: Drivetrain = Drivetrain.FWD,
-    val registrationDoc: String = "",
-    val vin: String = "",
-    val active: Boolean = true,
-    val note: String = ""
-)
-
 // ---------- Saver для состояния с CarForm ----------
 private val CarFormStateSaver = listSaver<MutableState<CarForm>, Any>(
     save = { state ->
@@ -463,22 +433,3 @@ private val CarFormStateSaver = listSaver<MutableState<CarForm>, Any>(
 @Composable
 private fun rememberSaveableForm(initial: CarForm): MutableState<CarForm> =
     rememberSaveable(saver = CarFormStateSaver) { mutableStateOf(initial) }
-
-
-@Composable
-fun OpenCarEditor() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val repo = remember { com.example.logbook.repo.LogbookRepository(context) }
-    val scope = rememberCoroutineScope()
-
-    CarEditScreen(
-        isEdit = false,
-        onSave = { form ->
-            scope.launch {
-                val entity = form.toEntity()
-                repo.upsertCar(entity)
-                // тут можешь показывать Snackbar/навигацию назад
-            }
-        }
-    )
-}
